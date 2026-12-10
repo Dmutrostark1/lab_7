@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+  <meta charset="UTF-8">
+  <title>Пошук речі</title>
+</head>
+<body>
+  <h1>Пошук речі за ідентифікатором</h1>
+  <form action="/api/items/search" method="POST" enctype="application/x-www-form-urlencoded">
+    <div>
+      <label for="id">Ідентифікатор речі (ID):</label><br>
+      <input type="number" id="id" name="id" min="1" required>
+    </div>
+    <br>
+    <div>
+      <label>
+        <input type="checkbox" name="includePhoto" value="on">
+        Додати посилання на фото у результат
+      </label>
+    </div>
+    <br>
+    <button type="submit">Знайти</button>
+  </form>
+  <p><a href="/register">Перейти до реєстрації нової речі</a></p>
+</body>
+</html>
