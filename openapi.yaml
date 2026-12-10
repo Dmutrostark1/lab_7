@@ -1,0 +1,351 @@
+openapi: 3.1.0
+info:
+  title: Inventory Service API
+  version: 1.0.0
+  description: REST API сервіс інвентаризації речей на базі Express 5 та PostgreSQL
+servers:
+  - url: http://localhost:8080
+    description: Локальний сервер у Docker Compose
+
+tags:
+  - name: System
+    description: Службові ендпоїнти та HTML-форми
+  - name: Items
+    description: Управління обліком речей та їхніми фото
+
+paths:
+  /health:
+    get:
+      tags: [System]
+      summary: Перевірка працездатності сервера та БД
+      responses:
+        '200':
+          description: Сервер і база даних працюють
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HealthStatus'
+        '503':
+          description: База даних недоступна
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HealthStatus'
+
+  /register:
+    get:
+      tags: [System]
+      summary: HTML-форма реєстрації нової речі
+      responses:
+        '200':
+          description: HTML-сторінка форми реєстрації
+          content:
+            text/html:
+              schema:
+                type: string
+
+  /search:
+    get:
+      tags: [System]
+      summary: HTML-форма пошуку речі за ідентифікатором
+      responses:
+        '200':
+          description: HTML-сторінка форми пошуку
+          content:
+            text/html:
+              schema:
+                type: string
+
+  /api/items:
+    get:
+      tags: [Items]
+      summary: Отримати список усіх зареєстрованих речей
+      responses:
+        '200':
+          description: Перелік речей у форматі JSON
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Item'
+    post:
+      tags: [Items]
+      summary: Зареєструвати нову річ
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required:
+                - name
+              properties:
+                name:
+                  type: string
+                  example: Ноутбук Lenovo ThinkPad
+                description:
+                  type: string
+                  example: Кафедра інформаційних систем, ауд. 214
+                photo:
+                  type: string
+                  format: binary
+      responses:
+        '201':
+          description: Річ успішно зареєстровано
+          headers:
+            Location:
+              schema:
+                type: string
+              description: Шлях до створеного ресурсу
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Item'
+        '400':
+          description: Відсутня назва або завантажено файл недозволеного формату
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+  /api/items/search:
+    post:
+      tags: [Items]
+      summary: Пошук речі за ID через веб-форму
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              required:
+                - id
+              properties:
+                id:
+                  type: integer
+                  example: 1
+                includePhoto:
+                  type: string
+                  enum: ['on', 'true', '1']
+      responses:
+        '200':
+          description: Знайдена річ
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Item'
+        '400':
+          description: Некоректний ідентифікатор
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Річ не знайдено
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+  /api/items/{id}:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          minimum: 1
+    get:
+      tags: [Items]
+      summary: Отримати інформацію про одну річ за ID
+      responses:
+        '200':
+          description: Дані про річ із посиланням на фото
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Item'
+        '400':
+          description: Некоректний ідентифікатор
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Річ не знайдено
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+    patch:
+      tags: [Items]
+      summary: Змінити назву та/або опис речі
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateItemRequest'
+      responses:
+        '200':
+          description: Оновлені дані речі
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Item'
+        '400':
+          description: Некоректні дані або відсутні поля для оновлення
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Річ не знайдено
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+    delete:
+      tags: [Items]
+      summary: Видалити річ з обліку
+      responses:
+        '204':
+          description: Річ видалено (тіло відповіді відсутнє)
+        '400':
+          description: Некоректний ідентифікатор
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Річ не знайдено
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+  /api/items/{id}/photo:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          minimum: 1
+    get:
+      tags: [Items]
+      summary: Отримати фото речі для відображення у браузері
+      responses:
+        '200':
+          description: Файл зображення
+          content:
+            image/jpeg:
+              schema:
+                type: string
+                format: binary
+            image/png:
+              schema:
+                type: string
+                format: binary
+            image/webp:
+              schema:
+                type: string
+                format: binary
+        '400':
+          description: Некоректний ідентифікатор
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Річ або її фото не знайдено
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+    put:
+      tags: [Items]
+      summary: Замінити фото речі
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required:
+                - photo
+              properties:
+                photo:
+                  type: string
+                  format: binary
+      responses:
+        '200':
+          description: Фото успішно оновлено
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Item'
+        '400':
+          description: Файл не передано або він не є зображенням
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Річ не знайдено
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+components:
+  schemas:
+    Item:
+      type: object
+      required: [id, name, description, createdAt]
+      properties:
+        id:
+          type: integer
+          example: 1
+        name:
+          type: string
+          example: Проєктор Epson EB-X41
+        description:
+          type: string
+          example: Мультимедійний проєктор для лекційної зали
+        photoUrl:
+          type: ['string', 'null']
+          example: http://localhost:8080/api/items/1/photo
+        createdAt:
+          type: string
+          format: date-time
+    UpdateItemRequest:
+      type: object
+      properties:
+        name:
+          type: string
+          example: Оновлена назва речі
+        description:
+          type: string
+          example: Новий опис розташування
+    HealthStatus:
+      type: object
+      required: [status, database]
+      properties:
+        status:
+          type: string
+          example: ok
+        database:
+          type: string
+          example: connected
+    Error:
+      type: object
+      required: [error, message]
+      properties:
+        error:
+          type: string
+          example: NOT_FOUND
+        message:
+          type: string
+          example: Річ із вказаним ідентифікатором не знайдено

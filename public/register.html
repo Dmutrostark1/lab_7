@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+  <meta charset="UTF-8">
+  <title>Реєстрація речі</title>
+</head>
+<body>
+  <h1>Реєстрація нової речі в інвентарі</h1>
+  <form action="/api/items" method="POST" enctype="multipart/form-data">
+    <div>
+      <label for="name">Назва речі (обов'язково):</label><br>
+      <input type="text" id="name" name="name" required>
+    </div>
+    <br>
+    <div>
+      <label for="description">Опис:</label><br>
+      <textarea id="description" name="description" rows="4" cols="40"></textarea>
+    </div>
+    <br>
+    <div>
+      <label for="photo">Фото речі (JPEG, PNG, WebP, GIF):</label><br>
+      <input type="file" id="photo" name="photo" accept="image/jpeg,image/png,image/webp,image/gif">
+    </div>
+    <br>
+    <button type="submit">Зареєструвати</button>
+  </form>
+  <p><a href="/search">Перейти до пошуку речі</a></p>
+</body>
+</html>

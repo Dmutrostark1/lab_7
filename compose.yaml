@@ -24,6 +24,7 @@ services:
     volumes:
       - ./src:/app/src
       - ./public:/app/public
+      - ./openapi.yaml:/app/openapi.yaml:ro
       - uploads_data:/app/uploads
     depends_on:
       db:
