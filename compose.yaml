@@ -30,11 +30,10 @@ services:
       db:
         condition: service_healthy
     command: >
-      npx nodemon --inspect=0.0.0.0:9229 src/main.js
+      npx nodemon -L --watch src --inspect=0.0.0.0:9229 src/main.js
       --host ${HOST}
       --port ${PORT}
       --cache ${UPLOAD_DIR}
-
 volumes:
   pgdata:
   uploads_data:
